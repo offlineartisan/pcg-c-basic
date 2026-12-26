@@ -77,9 +77,28 @@ uint64_t pcg32x2_random_r(pcg32x2_random_t* rng)
 
 uint64_t pcg32x2_boundedrand_r(pcg32x2_random_t* rng, uint64_t bound)
 {
+    if (bound && (bound & (bound - 1ull)) == 0ull)
+        return pcg32x2_random_r(rng) & (bound - 1ull);
+
+    if (bound > 0x8000000000000000ull) {
+        uint64_t threshold = -bound;
+        for (;;) {
+            uint64_t r = pcg32x2_random_r(rng);
+            if (r >= threshold)
+                return r - (r >= bound ? bound : 0ull);
+        }
+    }
+
+    uint64_t r = pcg32x2_random_r(rng);
+    if (r >= bound)
+        return r % bound;
+
     uint64_t threshold = -bound % bound;
+    if (r >= threshold)
+        return r;
+
     for (;;) {
-        uint64_t r = pcg32x2_random_r(rng);
+        r = pcg32x2_random_r(rng);
         if (r >= threshold)
             return r % bound;
     }
